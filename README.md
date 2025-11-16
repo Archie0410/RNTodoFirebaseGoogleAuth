@@ -1,97 +1,158 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# rn-todo-firebase-googleauth
 
-# Getting Started
+A feature-rich TODO app built with React Native CLI (TypeScript), Firebase Auth (Google Sign-In), and Firestore with realtime sync, offline persistence, modern UI (React Native Paper), and navigation.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Features
+- Google Sign-In (Firebase Auth) with profile (name, email, avatar)
+- Create, edit, delete TODOs
+- Fields: title, description, priority (Low/Medium/High), due date/time, tags, optional image attachment
+- Mark complete/incomplete, subtasks, swipe actions
+- Realtime sync via Firestore; offline persistence and queued writes
+- Search, filters (All/Today/Upcoming/Overdue/Priority/Tag), sort (due date/priority/created)
+- Dark mode toggle with persistence via AsyncStorage
+- Basic Android local notifications (optional, minimal)
+- Modern UI with React Native Paper + react-native-vector-icons
+- React Navigation (stack + tabs)
+- Basic unit tests and ESLint + Prettier
 
-## Step 1: Start Metro
+## Screenshots / Demo
+- Placeholders in `docs/` (add your screenshots and a short GIF)
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Tech Stack
+- react-native (CLI), typescript
+- @react-native-firebase/app, auth, firestore
+- @react-native-async-storage/async-storage
+- @react-native-google-signin/google-signin
+- react-native-paper, react-native-vector-icons
+- react-navigation (stack + bottom tabs), gesture-handler, reanimated, screens, safe-area-context
+- react-native-image-picker (attachment)
+- jest + @testing-library/react-native
+- eslint + prettier (+ husky/lint-staged optional)
 
-To start the Metro dev server, run the following command from the root of your React Native project:
-
-```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+## Project Structure
+```
+/src
+  /components
+  /screens
+    LoginScreen.tsx
+    HomeScreen.tsx
+    TodoDetailScreen.tsx
+    AddEditTodoScreen.tsx
+    ProfileScreen.tsx
+  /navigation
+  /services
+    firebase.ts
+    auth.ts
+    todoService.ts
+  /hooks
+  /utils
+  App.tsx
+android/
+ios/
+README.md
+example.env.json
 ```
 
-## Step 2: Build and run your app
+## Setup
+1) Prereqs: Android SDK, JDK, Node 20+, Yarn/NPM. Follow React Native environment setup.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+2) Firebase Project
+- Create a project in Firebase Console
+- Enable Authentication > Sign-in method > Google
+- Create an Android app with package `com.rntodofirebasegoogleauth`
+- Generate SHA-1 and SHA-256 and add to the Android app in Firebase (see below)
+- Download `google-services.json` and place it at `android/app/google-services.json`
 
-### Android
+3) Google OAuth Web Client ID
+- In Google Cloud Console (same project), create OAuth 2.0 Client ID (type: Web)
+- Copy the client ID and place it in `env.json` at project root:
 
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+```
+cp example.env.json env.json
+# Edit env.json
+{
+  "GOOGLE_WEB_CLIENT_ID": "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
+  "FIREBASE_PROJECT_ID": "your-project-id",
+  "FIREBASE_APP_ID": "1:xxxxxxxxxxxx:android:xxxxxxxxxxxx"
+}
 ```
 
-### iOS
+4) Android Gradle
+- Already pre-configured with Google Services plugin in `android/build.gradle` and `android/app/build.gradle`
+- `react-native-vector-icons` fonts auto-bundled
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+5) Install dependencies
+```
+npm install
 ```
 
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
+## Running (Android)
+```
+npm start   # terminal A
+npm run android  # terminal B (emulator or device)
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+## Build APK
+- Windows:
+```
+cd android && gradlew.bat assembleRelease
+```
+- Linux/macOS:
+```
+cd android && ./gradlew assembleRelease
+```
+- Output: `android/app/build/outputs/apk/release/app-release.apk`
 
-```sh
-# Using npm
-npm run ios
+Signing: For production, create a release keystore and update `android/app/build.gradle` signing configs. See React Native docs: "Signed APK Android".
 
-# OR using Yarn
-yarn ios
+## Google Sign-In Notes (Android)
+- You must add SHA-1 and SHA-256 to Firebase Android app settings. To generate:
+```
+# Debug keystore SHA-1
+keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android -keypass android
+```
+- After adding SHA fingerprints, re-download `google-services.json` and replace the file
+- Ensure `GOOGLE_WEB_CLIENT_ID` (Web client) is set in `env.json`
+
+## Firestore Rules (User Isolation)
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /todos/{todoId} {
+      allow read, write: if request.auth != null && request.auth.uid == resource.data.ownerUid;
+    }
+  }
+}
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+## Environment
+- `example.env.json` provided. Create `env.json` (ignored by git) with your values
+- Do NOT commit `env.json` or `android/app/google-services.json`
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## Accessibility
+- Buttons have accessibility labels, touch targets are standard by Paper components
 
-## Step 3: Modify your app
+## Scripts
+- `start`: Metro bundler
+- `android`: Run Android app
+- `ios`: Placeholder
+- `lint`: ESLint
+- `test`: Jest
+- `build:apk`: Build release APK (Windows/Linux/macOS one-liner)
 
-Now that you have successfully run the app, let's make changes!
+## Testing
+```
+npm test
+```
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+## Known TODOs / Optional
+- Local notifications for due tasks (e.g., using @notifee/react-native or react-native-push-notification)
+- More filters/sorts and swipe actions
+- Screenshots & GIF
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+## License
+MIT
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+## Contact
+Open an issue or PR on GitHub.

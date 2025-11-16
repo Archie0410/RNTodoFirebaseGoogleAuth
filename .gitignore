@@ -73,3 +73,13 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Env
+env.json
+example.env
+
+# Firebase config
+android/app/google-services.json
+
+# APK artifacts
+apk/
